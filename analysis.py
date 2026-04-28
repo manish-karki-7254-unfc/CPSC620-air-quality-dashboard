@@ -8,6 +8,8 @@ air quality data from an Italian city monitoring station.
 import pandas as pd
 import numpy as np
 
+MISSING_SENTINEL_VALUE = -200
+
 
 def load_data(file_path="data/AirQualityUCI.csv"):
     """
@@ -51,8 +53,10 @@ def clean_data(df):
     # Create a copy to avoid modifying the original
     df_clean = df.copy()
     
-    # Replace -200 values (missing data indicator) with NaN
-    df_clean = df_clean.replace(-200, np.nan)
+    # Replace -200 values (missing data indicator) with NaN.
+    # We do this both before and after numeric conversion because CSV parsing may
+    # represent this sentinel as either string or numeric across columns.
+    df_clean = df_clean.replace([MISSING_SENTINEL_VALUE, str(MISSING_SENTINEL_VALUE)], np.nan)
     
     # Convert date and time columns
     df_clean['Date'] = pd.to_datetime(df_clean['Date'], format='%d/%m/%Y')
@@ -79,6 +83,7 @@ def clean_data(df):
             # Replace comma with dot for decimal separator
             df_clean[col] = df_clean[col].astype(str).str.replace(',', '.')
             df_clean[col] = pd.to_numeric(df_clean[col], errors='coerce')
+            df_clean[col] = df_clean[col].replace(MISSING_SENTINEL_VALUE, np.nan)
     
     return df_clean
 
